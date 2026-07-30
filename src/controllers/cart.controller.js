@@ -50,6 +50,10 @@ exports.add = async (req, res, next) => {
     }
     if (existing) existing.qty = newQty;
     else cart.push({ variantId, qty });
+    // "Mua ngay": thêm vào giỏ rồi sang thẳng trang thanh toán
+    if (req.body.action === 'buy') {
+      return res.redirect('/checkout');
+    }
     req.session.flash = { type: 'success', message: 'Đã thêm vào giỏ hàng' };
     res.redirect(req.get('Referer') || '/cart');
   } catch (e) { next(e); }

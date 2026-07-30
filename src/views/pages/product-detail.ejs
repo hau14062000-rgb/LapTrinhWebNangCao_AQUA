@@ -58,8 +58,11 @@
             <input type="number" name="qty" id="qty" value="1" min="1" class="w-14 text-center outline-none py-2.5">
             <button type="button" onclick="changeQty(1)" class="px-4 py-2.5 hover:bg-stone-100 font-bold">+</button>
           </div>
-          <button id="add-btn" class="flex-1 py-3 rounded-full bg-accent-500 text-white font-semibold hover:bg-accent-600 active:scale-[0.98] transition disabled:bg-stone-300 disabled:cursor-not-allowed shadow-lg shadow-accent-500/20">
+          <button id="add-btn" name="action" value="cart" class="flex-1 py-3 rounded-full bg-accent-500 text-white font-semibold hover:bg-accent-600 active:scale-[0.98] transition disabled:bg-stone-300 disabled:cursor-not-allowed shadow-lg shadow-accent-500/20">
             Thêm vào giỏ
+          </button>
+          <button id="buy-btn" name="action" value="buy" class="flex-1 py-3 rounded-full bg-brand-600 text-white font-semibold hover:bg-brand-700 active:scale-[0.98] transition disabled:bg-stone-300 disabled:cursor-not-allowed shadow-lg shadow-brand-600/20">
+            Mua ngay
           </button>
         </div>
       </form>
@@ -167,6 +170,7 @@
     const priceEl = document.getElementById('price');
     const stockEl = document.getElementById('stock-line');
     const addBtn = document.getElementById('add-btn');
+    const buyBtn = document.getElementById('buy-btn');
     if (v) {
       priceEl.textContent = fmt(v.price);
       document.getElementById('variant-input').value = v.id;
@@ -174,11 +178,13 @@
       if (v.stock > 0) {
         stockEl.textContent = `Còn ${v.stock} sản phẩm`;
         addBtn.disabled = false;
+        buyBtn.disabled = false;
         addBtn.textContent = 'Thêm vào giỏ';
         document.getElementById('qty').max = v.stock;
       } else {
         stockEl.textContent = 'Tạm hết hàng';
         addBtn.disabled = true;
+        buyBtn.disabled = true;
         addBtn.textContent = 'Hết hàng';
       }
     }

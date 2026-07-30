@@ -4,7 +4,9 @@ exports.create = async (req, res, next) => {
   try {
     const product = await Product.findByPk(req.params.productId);
     if (!product) return res.redirect('/products');
-    const back = `/products/${product.slug}#reviews`;
+    // Mặc định về trang sản phẩm; nếu gửi từ trang đơn hàng thì quay lại đúng đơn đó
+    const safeRedirect = /^\/orders\/\d+$/.test(req.body.redirect || '') ? req.body.redirect : null;
+    const back = safeRedirect || `/products/${product.slug}#reviews`;
 
     // Phải mua hàng (đơn hoàn thành) mới được đánh giá
     const bought = await OrderItem.findOne({

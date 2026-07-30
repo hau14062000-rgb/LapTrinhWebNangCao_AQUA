@@ -1,23 +1,85 @@
+<%
+  // ==== Thông tin tài khoản nhận tiền (đổi ở đây nếu cần) ====
+  const bankBin = '970407';                 // Techcombank
+  const accountNo = '999914062006';         // 9999 1406 2006
+  const accountName = 'AQUA';
+  const addInfo = 'Thanh toan don hang ' + order.id;
+  const qrUrl = 'https://img.vietqr.io/image/' + bankBin + '-' + accountNo + '-compact2.png'
+    + '?amount=' + order.total
+    + '&addInfo=' + encodeURIComponent(addInfo)
+    + '&accountName=' + encodeURIComponent(accountName);
+%>
 <div class="max-w-md mx-auto px-4 py-14">
   <div class="bg-white rounded-3xl border border-stone-200 p-8 text-center">
     <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center">
-      <span class="font-extrabold text-sky-600 text-lg">VN</span>
+      <span class="font-extrabold text-sky-600 text-lg">QR</span>
     </div>
-    <h1 class="text-xl font-bold tracking-tight mt-4">Cổng thanh toán VNPay</h1>
-    <p class="text-xs text-stone-400 mt-1">Chế độ giả lập (chưa cấu hình VNP_TMN_CODE trong .env)</p>
+    <h1 class="text-xl font-bold tracking-tight mt-4">Quét mã để chuyển tiền đến</h1>
+    <p class="font-bold text-lg mt-1"><%= accountName %></p>
+    <p class="text-stone-500 tracking-wide">9999 1406 2006</p>
 
-    <div class="bg-stone-50 rounded-2xl p-5 my-6 text-sm">
+    <!-- Đếm ngược 5 phút -->
+    <div class="mt-5 inline-flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-full px-4 py-2">
+      <span class="text-sm text-stone-500">Mã hết hạn sau</span>
+      <span id="countdown" class="font-bold text-brand-700 tabular-nums">05:00</span>
+    </div>
+
+    <!-- Ảnh QR (VietQR / napas247) -->
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 my-6 shadow-sm">
+      <img id="qr-img" src="<%= qrUrl %>" alt="Mã QR chuyển khoản Techcombank" class="w-full max-w-[280px] mx-auto">
+    </div>
+
+    <div class="bg-stone-50 rounded-2xl p-5 mb-6 text-sm">
       <div class="flex justify-between mb-2"><span class="text-stone-500">Đơn hàng</span><span class="font-semibold">#<%= order.id %></span></div>
+      <div class="flex justify-between mb-2"><span class="text-stone-500">Nội dung</span><span class="font-medium"><%= addInfo %></span></div>
       <div class="flex justify-between"><span class="text-stone-500">Số tiền</span><span class="font-extrabold text-lg text-brand-700"><%= vnd(order.total) %></span></div>
     </div>
 
+    <!-- Thông báo hết hạn -->
+    <div id="expired-note" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 mb-4 text-sm">
+      Mã QR đã hết hạn. Vui lòng đặt lại đơn hoặc thử phương thức thanh toán khác.
+    </div>
+
     <form action="/payment/vnpay-demo/<%= order.id %>" method="POST" class="space-y-3">
-      <button name="result" value="success" class="w-full py-3 rounded-full bg-brand-600 text-white font-semibold hover:bg-brand-700">Thanh toán thành công</button>
+      <button id="paid-btn" name="result" value="success" class="w-full py-3 rounded-full bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:bg-stone-300 disabled:cursor-not-allowed">Tôi đã chuyển khoản</button>
       <button name="result" value="fail" class="w-full py-3 rounded-full border border-stone-300 text-stone-600 font-medium hover:border-red-300 hover:text-red-600">Hủy thanh toán</button>
     </form>
 
     <p class="text-xs text-stone-400 mt-5 leading-relaxed">
-      Khi cấu hình VNP_TMN_CODE và VNP_HASH_SECRET thật (đăng ký tại sandbox.vnpayment.vn), hệ thống sẽ chuyển hướng đến cổng VNPay sandbox thật với chữ ký HMAC-SHA512.
+      Sau khi chuyển khoản thành công theo đúng nội dung, bấm "Tôi đã chuyển khoản" để hệ thống xác nhận đơn hàng.
     </p>
   </div>
 </div>
+
+<script>
+  (function () {
+    let left = 5 * 60; // 5 phút = 300 giây
+    const el = document.getElementById('countdown');
+    const btn = document.getElementById('paid-btn');
+    const note = document.getElementById('expired-note');
+    const qr = document.getElementById('qr-img');
+
+    function tick() {
+      const m = String(Math.floor(left / 60)).padStart(2, '0');
+      const s = String(left % 60).padStart(2, '0');
+      el.textContent = m + ':' + s;
+      // Còn dưới 1 phút thì đổi màu đỏ nhắc nhở
+      el.classList.toggle('text-red-600', left <= 60);
+      el.classList.toggle('text-brand-700', left > 60);
+
+      if (left <= 0) {
+        clearInterval(timer);
+        el.textContent = 'Đã hết hạn';
+        el.classList.add('text-red-600');
+        if (note) note.classList.remove('hidden');
+        if (btn) btn.disabled = true;
+        if (qr) qr.classList.add('opacity-30', 'grayscale');
+        return;
+      }
+      left--;
+    }
+
+    tick();
+    const timer = setInterval(tick, 1000);
+  })();
+</script>

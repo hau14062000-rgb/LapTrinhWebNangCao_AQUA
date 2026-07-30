@@ -1,5 +1,5 @@
 const { validationResult } = require('express-validator');
-const { sequelize, Order, OrderItem, ProductVariant, Product, Coupon, User } = require('../models');
+const { sequelize, Order, OrderItem, ProductVariant, Product, Coupon, User, Review } = require('../models');
 const vnpay = require('../config/vnpay');
 const { loadCartItems } = require('./cart.controller');
 
@@ -205,7 +205,23 @@ exports.orderDetail = async (req, res, next) => {
       ],
     });
     if (!order) return res.status(404).render('pages/404', { title: 'Không tìm thấy' });
-    res.render('pages/order-detail', { title: `Đơn hàng #${order.id}`, order });
+
+    // Đơn đã hoàn thành: xác định sản phẩm nào user đã đánh giá để hiện đúng trạng thái
+    let reviewedProductIds = [];
+    if (order.status === 'completed') {
+      const productIds = [
+        ...new Set(order.items.map((i) => i.variant && i.variant.Product && i.variant.Product.id).filter(Boolean)),
+      ];
+      if (productIds.length) {
+        const reviews = await Review.findAll({
+          where: { user_id: req.session.user.id, product_id: productIds },
+          attributes: ['product_id'],
+        });
+        reviewedProductIds = reviews.map((r) => r.product_id);
+      }
+    }
+
+    res.render('pages/order-detail', { title: `Đơn hàng #${order.id}`, order, reviewedProductIds });
   } catch (e) { next(e); }
 };
 
